@@ -1,0 +1,14 @@
+{
+  "id": "nice_eval_thresholds",
+  "name": "NICE UK Cost-Utility (QALY) Thresholds",
+  "active": true,
+  "author": "Prof. Sarah Sterling, Health Economics Institute",
+  "updatedAt": "2026-06-01",
+  "applicableRegions": ["UK"],
+  "rules": [
+    "Cost-effectiveness threshold is set strictly at £20,000 to £30,000 per Quality-Adjusted Life Year (QALY).",
+    "Requires evidence of patient-reported health utility values indexed specifically via standard EQ-5D-5L health questionnaires.",
+    "For severe diseases, a maximum severity modifier of up to 1.7x can be applied if absolute QALY loss is greater than 1% per annum."
+  ],
+  "architectureDetails": "The United Kingdom evaluation engine strictly assesses incremental clinical benefit relative to cost. Any submission exceeding £30,000 per QALY without severity adjustments is systematically rejected or redirected to risk-sharing agreements."
+}

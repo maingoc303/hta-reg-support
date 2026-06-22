@@ -1,0 +1,14 @@
+{
+  "id": "pbac_bayesian_meta",
+  "name": "Australia PBAC Bayesian Meta-Analysis Guidelines",
+  "active": true,
+  "author": "Marcus Brody, Senior pricing strategist",
+  "updatedAt": "2026-04-30",
+  "applicableRegions": ["AUS"],
+  "rules": [
+    "Indirect Comparisons must incorporate multi-variable Bayesian hierarchical network meta-analysis models to justify non-inferiority claims.",
+    "Requires comprehensive sensitivity analysis demonstrating model robustness under Markovian transition cycles up to a 20-year cycle depth.",
+    "Uncertainty around transition probabilities must be mapped using Monte Carlo probabilistic models with 10,000+ iterations."
+  ],
+  "architectureDetails": "Australia's PBAC requires extremely rigorous mathematical proofs. Traditional naive comparisons are deprecated in favor of fully integrated network meta-analyses showing complete distribution probabilities."
+}

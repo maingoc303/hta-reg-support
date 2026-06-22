@@ -1,0 +1,6 @@
+{
+  "name": "HTA Regulatory Advisor",
+  "description": "Streamlined health technology assessment submission tracker, policy alerts dashboard, and evidence-based compliance evaluator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "eu_jca_2026",
+  "name": "EU Joint Clinical Assessment (JCA) 2026",
+  "active": true,
+  "author": "Dr. Jean-Louis Vance, Seesami Data Consulting",
+  "updatedAt": "2026-05-12",
+  "applicableRegions": ["EU"],
+  "rules": [
+    "Strict refusal of surrogate endpoints if not accompanied by a 10-year survival transition state model.",
+    "Comparators MUST reflect the Standard of Care (SoC) for at least 80% of EU member states; single-region comparators will result in a 20+ point compliance score decrement.",
+    "Mandatory integration of parallel clinical dossier structures conforming to JCA Article 8 requirements."
+  ],
+  "architectureDetails": "Ensures that all evaluations for pharmaceuticals launching in the European Union are cross-checked against strict harmonized scientific evaluations, removing individual country clinical discrepancies."
+}

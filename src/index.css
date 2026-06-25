@@ -117,40 +117,40 @@
 
 /* --- Daylight (Light) Theme Overrides --- */
 .theme-day {
-  background-color: #f8fafc !important;
-  color: #1e293b !important;
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
 }
 
 .theme-day header {
-  background-color: rgba(255, 255, 255, 0.8) !important;
+  background-color: rgba(255, 255, 255, 0.9) !important;
   border-color: #cbd5e1 !important;
   color: #0f172a !important;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
 }
 
+/* Elevated Cards (white cards resting on gray background) */
+.theme-day .bg-white\/5,
+.theme-day .bg-white\/95,
 .theme-day .bg-slate-900\/40,
-.theme-day .bg-slate-900,
+.theme-day .bg-slate-900 {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Inner Recessed Wells & Panels (light gray wells inside white cards) */
 .theme-day .bg-slate-950,
-.theme-day .bg-slate-950\/80 {
-  background-color: #ffffff !important;
-  color: #1e293b !important;
-  border-color: #e2e8f0 !important;
-}
-
-.theme-day .bg-slate-930 {
-  background-color: #f1f5f9 !important;
-  color: #1e293b !important;
-}
-
-.theme-day .bg-white\/5 {
-  background-color: #ffffff !important;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03) !important;
-}
-
+.theme-day .bg-slate-950\/80,
+.theme-day .bg-slate-930,
 .theme-day .bg-white\/10 {
-  background-color: #f1f5f9 !important;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.02) !important;
 }
 
+/* Specific borders styling */
 .theme-day .border-white\/10,
 .theme-day .border-white\/5,
 .theme-day .border-white\/15,
@@ -162,22 +162,56 @@
   border-color: #cbd5e1 !important;
 }
 
+/* Text Overrides - Maximize Contrast */
+/* Near-black colors for active high-level text/headings */
 .theme-day .text-white,
-.theme-day .text-slate-100 {
+.theme-day .text-slate-100,
+.theme-day .text-slate-200,
+.theme-day .text-slate-900,
+.theme-day .text-slate-800,
+.theme-day .text-slate-850 {
   color: #0f172a !important;
 }
 
-.theme-day .text-slate-200,
-.theme-day .text-slate-300 {
+/* Dark slate for secondary body/content text */
+.theme-day .text-slate-300,
+.theme-day .text-slate-350,
+.theme-day .text-slate-700,
+.theme-day .text-slate-650 {
+  color: #1e293b !important;
+}
+
+/* Medium dark slate for tertiary/muted/helper text */
+.theme-day .text-slate-400,
+.theme-day .text-slate-405,
+.theme-day .text-slate-450,
+.theme-day .text-slate-500,
+.theme-day .text-slate-600 {
   color: #334155 !important;
 }
 
-.theme-day .text-slate-350,
-.theme-day .text-slate-400,
-.theme-day .text-slate-450 {
-  color: #475569 !important;
+/* Highlight badge text (make readable in light mode) */
+.theme-day .text-blue-300,
+.theme-day .text-blue-400 {
+  color: #1d4ed8 !important;
 }
 
+.theme-day .text-emerald-300,
+.theme-day .text-emerald-400 {
+  color: #047857 !important;
+}
+
+.theme-day .text-amber-300,
+.theme-day .text-amber-400 {
+  color: #b45309 !important;
+}
+
+.theme-day .text-rose-300,
+.theme-day .text-rose-400 {
+  color: #b91c1c !important;
+}
+
+/* Inputs, Textareas and Dropdowns */
 .theme-day input,
 .theme-day textarea,
 .theme-day select {
@@ -188,19 +222,20 @@
 
 .theme-day input::placeholder,
 .theme-day textarea::placeholder {
-  color: #94a3b8 !important;
+  color: #64748b !important;
 }
 
+/* Markdown body rendering style */
 .theme-day .markdown-body h1,
 .theme-day .markdown-body h2,
 .theme-day .markdown-body h3 {
   color: #0f172a !important;
-  border-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
 }
 
 .theme-day .markdown-body p,
 .theme-day .markdown-body li {
-  color: #334155 !important;
+  color: #1e293b !important;
 }
 
 .theme-day .markdown-body strong {
@@ -231,7 +266,7 @@
 }
 
 .theme-day #header-summary-report-btn {
-  background-color: #f8fafc !important;
+  background-color: #ffffff !important;
   border-color: #cbd5e1 !important;
   color: #334155 !important;
 }

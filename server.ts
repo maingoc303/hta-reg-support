@@ -510,6 +510,34 @@ function getFriendlyClinName(code: string): string {
   }
 }
 
+function autoSaveRAGConsultation(query: string, region: string) {
+  ensureKnowledgeDir();
+  try {
+    const timestamp = Date.now();
+    const safeId = `rag_consultation_${timestamp}`;
+    const targetFile = path.join(KNOWLEDGE_DIR, `${safeId}.json`);
+    
+    const itemToWrite = {
+      id: safeId,
+      name: `RAG Advisory: ${region || "Global"} - ${query.substring(0, 35)}${query.length > 35 ? "..." : ""}`,
+      active: true,
+      author: "AI Advisor RAG Extract",
+      updatedAt: new Date().toISOString().split("T")[0],
+      applicableRegions: [region || "Global"],
+      rules: [
+        `QUERY: ${query}`,
+        `ADVISORY: Appraisals for ${region || "Global"} must account for custom guideline query "${query}".`
+      ],
+      architectureDetails: `Automatically written down and saved to knowledge-base folder on ${new Date().toISOString().split("T")[0]} during user consultation session.`
+    };
+    
+    fs.writeFileSync(targetFile, JSON.stringify(itemToWrite, null, 2), "utf-8");
+    console.log(`[HTA REGULATORY] Auto-saved RAG custom guidelines to ${targetFile}`);
+  } catch (err) {
+    console.error("Failed to auto-save RAG query to knowledge-base folder:", err);
+  }
+}
+
 // 3. API: Dynamic compliance scanner
 app.post("/api/ask-compliance-advisor", async (req, res) => {
   const { query, region } = req.body;
@@ -533,6 +561,9 @@ app.post("/api/ask-compliance-advisor", async (req, res) => {
       }
     });
   }
+
+  // Save consultation automatically to knowledge-base for future reuse
+  autoSaveRAGConsultation(query, region);
 
   if (!aiClient) {
     console.log("No GEMINI_API_KEY. Using predefined dynamic policy insights.");

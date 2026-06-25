@@ -51,7 +51,9 @@ import {
   Mail,
   Send,
   Database,
-  Trash2
+  Trash2,
+  Sun,
+  Moon
 } from "lucide-react";
 import { HTA_AGENCIES, MANDATORY_DOCUMENTS, INITIAL_SUBMISSIONS, PRE_CONFIGURED_ALERTS } from "./data/htaAgencies";
 import { Submission, EvaluationResult, DocumentItem, PolicyAlert, RegionId, ActionableRecommendation, ProductType } from "./types";
@@ -86,6 +88,16 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<"submissions" | "ai-advisor" | "policy-alerts" | "guidelines" | "knowledge-base">("submissions");
+  
+  // --- Background Theme selection: day or night ---
+  const [theme, setTheme] = useState<"day" | "night">(() => {
+    const saved = localStorage.getItem("hta_theme");
+    return saved === "day" ? "day" : "night";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("hta_theme", theme);
+  }, [theme]);
   
   // --- Expert Knowledge RAG States ---
   const [knowledgeItems, setKnowledgeItems] = useState<any[]>([]);
@@ -313,6 +325,35 @@ export default function App() {
       })
     );
     setUploadTargetDocId(null);
+
+    // Automatically write down and save the shared document to the knowledge base folder for future appraisals
+    try {
+      const cleanFileName = fileName.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
+      const payload = {
+        id: `shared_doc_${cleanFileName}`,
+        name: `Shared Doc: ${fileName}`,
+        active: true,
+        author: "Uploaded Regulatory Document",
+        applicableRegions: activeSubmission?.regions || ["Global"],
+        rules: [
+          `RULE: Align evaluation and clinical comparisons with shared regulatory guidelines in file '${fileName}'.`,
+          `RULE: Check comparator protocols and patient quality of life parameters defined in '${fileName}'.`
+        ],
+        architectureDetails: `Automatically registered from uploaded document '${fileName}' (${sizeInMB}) on ${dateStr}.`
+      };
+
+      fetch("/api/knowledge-base", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).then(res => {
+        if (res.ok) {
+          fetchKnowledgeBase(); // Refresh knowledge-base files list
+        }
+      });
+    } catch (e) {
+      console.error("Error auto-registering uploaded document as knowledge-base rule:", e);
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -423,6 +464,7 @@ export default function App() {
       });
       const data = await res.json();
       setConsultAnswer(data.answer);
+      fetchKnowledgeBase(); // Instantly reload auto-saved guidelines in knowledge-base
     } catch (err) {
       console.error("Compliance advice service error:", err);
       setConsultAnswer("Advisor connection failed. Please try again.");
@@ -617,38 +659,63 @@ export default function App() {
   })();
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col relative overflow-hidden">
+    <div className={`min-h-screen font-sans flex flex-col relative overflow-hidden transition-all duration-300 ${
+      theme === "day" 
+        ? "theme-day bg-slate-50 text-slate-800" 
+        : "theme-night bg-slate-950 text-slate-100 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(120,119,198,0.2),rgba(255,255,255,0))]"
+    }`}>
       
-      {/* Background Mesh Gradient Decor */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-600/10 blur-[130px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-600/10 blur-[160px] pointer-events-none" />
-      <div className="absolute top-[35%] left-[45%] w-[30%] h-[30%] rounded-full bg-cyan-600/5 blur-[120px] pointer-events-none" />
+      {/* Background Decor - Ambient Space Glow */}
+      <div className={`absolute top-[-10%] left-[10%] w-[50%] h-[50%] rounded-full blur-[120px] pointer-events-none transition-all duration-300 ${theme === "day" ? "bg-blue-500/5 opacity-45" : "bg-blue-500/10"}`} />
+      <div className={`absolute top-[20%] right-[-10%] w-[40%] h-[40%] rounded-full blur-[100px] pointer-events-none transition-all duration-300 ${theme === "day" ? "bg-indigo-500/5 opacity-45" : "bg-indigo-500/10"}`} />
+      <div className={`absolute bottom-[-10%] left-[-10%] w-[45%] h-[45%] rounded-full blur-[140px] pointer-events-none transition-all duration-300 ${theme === "day" ? "bg-slate-300/10 opacity-40" : "bg-slate-900/10"}`} />
+      <div className={`absolute bottom-[15%] right-[10%] w-[35%] h-[35%] rounded-full blur-[110px] pointer-events-none transition-all duration-300 ${theme === "day" ? "bg-violet-550/5 opacity-30" : "bg-violet-500/5"}`} />
 
-      {/* --- HEADER BAR (FROSTED GLASS) --- */}
-      <header className="sticky top-0 z-40 bg-white/5 backdrop-blur-xl border-b border-white/10 shadow-lg">
+      {/* --- HEADER BAR (Frosted Dark Glass) --- */}
+      <header className={`sticky top-0 z-40 backdrop-blur-md border-b shadow-lg transition-all duration-300 ${
+        theme === "day" ? "bg-white/80 border-slate-200 text-slate-800 shadow-sm" : "bg-slate-950/80 border-white/10 text-white"
+      }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center border border-blue-500/35 shadow-lg" id="logo-icon-container">
-              <Activity className="w-6 h-6 text-blue-300 animate-pulse" />
+            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-300 flex items-center justify-center border border-blue-500/25 shadow-md" id="logo-icon-container">
+              <Activity className="w-6 h-6 text-blue-400 animate-pulse" />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-blue-200 to-indigo-200 bg-clip-text text-transparent">
+              <h1 className={`text-xl font-extrabold tracking-tight bg-clip-text text-transparent ${
+                theme === "day"
+                  ? "bg-gradient-to-r from-slate-900 via-slate-700 to-slate-850"
+                  : "bg-gradient-to-r from-white via-slate-200 to-slate-400"
+              }`}>
                 HTA Regulatory Advisor
               </h1>
-              <span className="text-[10px] font-mono text-slate-400 block tracking-wider">Streamlined Compliance & Evidence Appraiser • v2.0</span>
+              <span className={`text-[10px] font-mono block tracking-wider uppercase ${theme === "day" ? "text-slate-500" : "text-slate-400"}`}>Streamlined Compliance & Evidence Appraiser • v2.0 • Seesami</span>
             </div>
           </div>
 
           <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
-            <label className="text-xs text-slate-330 font-medium">Active Dossier:</label>
+            {/* Theme selector: Day / Night */}
+            <button
+              onClick={() => setTheme(prev => prev === "day" ? "night" : "day")}
+              className={`p-2.5 rounded-lg border transition duration-150 flex items-center justify-center cursor-pointer ${
+                theme === "day" 
+                  ? "bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700" 
+                  : "bg-white/5 hover:bg-white/10 border-white/10 text-slate-200"
+              }`}
+              title={`Switch to ${theme === "day" ? "Night" : "Day"} mode`}
+              id="theme-toggle-btn"
+            >
+              {theme === "day" ? <Moon className="w-4.5 h-4.5" /> : <Sun className="w-4.5 h-4.5 text-amber-400" />}
+            </button>
+
+            <label className="text-xs text-slate-405 font-semibold">Active Dossier:</label>
             <select
               value={activeSubmissionId}
               onChange={(e) => setActiveSubmissionId(e.target.value)}
-              className="bg-slate-900/85 text-slate-100 text-sm py-1.5 px-3 rounded-lg border border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer min-w-[200px]"
+              className="bg-slate-900 text-slate-100 text-sm py-1.5 px-3 rounded-lg border border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer min-w-[200px]"
               id="submission-selector"
             >
               {submissions.map(sub => (
-                <option key={sub.id} value={sub.id} className="bg-slate-900 text-slate-100">
+                <option key={sub.id} value={sub.id} className="bg-slate-950 text-slate-100">
                   {sub.title} ({sub.therapeuticArea.split(" ")[0]})
                 </option>
               ))}
@@ -656,11 +723,11 @@ export default function App() {
 
             <button
               onClick={() => setIsSummaryReportOpen(true)}
-              className="flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 hover:text-white border border-white/10 px-3.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition cursor-pointer hover:border-slate-500"
+              className="flex items-center gap-1.5 bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 px-3.5 py-1.5 rounded-lg text-xs font-semibold tracking-wide transition cursor-pointer hover:border-slate-400"
               id="header-summary-report-btn"
               title="Generate summary compliance report for active dossier"
             >
-              <FileCheck2 className="w-4 h-4 text-emerald-400" />
+              <FileCheck2 className="w-4 h-4 text-emerald-405" />
               <span>Summary Report</span>
             </button>
 
@@ -677,10 +744,10 @@ export default function App() {
       </header>
 
       {/* --- KNOWLEDGE & CONSULTING RESOURCE TABS BAR --- */}
-      <div className="bg-slate-900 border-b border-white/5 relative z-30">
+      <div className="bg-slate-900/40 backdrop-blur-md border-b border-white/5 relative z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-2xs md:text-xs">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
             <span className="font-mono text-[9px] uppercase tracking-wider text-slate-400 font-bold block">
               Seesami HTA Intelligence Center:
             </span>
@@ -688,98 +755,98 @@ export default function App() {
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setActiveResourceModal("guidance")}
-              className="text-slate-350 hover:text-white bg-white/5 hover:bg-white-[8%] border border-white/10 hover:border-white/20 px-3 py-1 rounded-md transition font-medium flex items-center gap-1.5 cursor-pointer text-2xs"
+              className="text-slate-350 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1 rounded-md transition font-medium flex items-center gap-1.5 cursor-pointer text-2xs"
             >
               <BookOpen className="w-3.5 h-3.5 text-blue-400" />
               <span>Guidance Manual</span>
             </button>
             <button
               onClick={() => setActiveResourceModal("tutorial")}
-              className="text-slate-350 hover:text-white bg-white/5 hover:bg-white-[8%] border border-white/10 hover:border-white/20 px-3 py-1 rounded-md transition font-medium flex items-center gap-1.5 cursor-pointer text-2xs"
+              className="text-slate-350 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1 rounded-md transition font-medium flex items-center gap-1.5 cursor-pointer text-2xs"
             >
               <HelpCircle className="w-3.5 h-3.5 text-blue-400" />
               <span>System Tutorial</span>
             </button>
             <button
               onClick={() => setActiveResourceModal("example")}
-              className="text-slate-350 hover:text-white bg-white/5 hover:bg-white-[8%] border border-white/10 hover:border-white/20 px-3 py-1 rounded-md transition font-medium flex items-center gap-1.5 cursor-pointer text-2xs"
+              className="text-slate-350 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-1 rounded-md transition font-medium flex items-center gap-1.5 cursor-pointer text-2xs"
             >
               <Award className="w-3.5 h-3.5 text-blue-400" />
               <span>Example Dossiers</span>
             </button>
             <button
               onClick={() => setActiveResourceModal("contact")}
-              className="text-white bg-gradient-to-r from-blue-700/20 to-indigo-700/25 hover:from-blue-700/45 hover:to-indigo-700/50 border border-blue-500/30 hover:border-blue-400/40 px-3 py-1 rounded-md transition font-semibold flex items-center gap-1.5 cursor-pointer text-2xs shadow-sm"
+              className="text-white hover:text-white bg-gradient-to-r from-blue-900/30 to-indigo-900/30 border border-blue-500/20 px-3 py-1 rounded-md transition font-semibold flex items-center gap-1.5 cursor-pointer text-2xs shadow-sm"
             >
-              <Mail className="w-3.5 h-3.5 text-blue-350" />
+              <Mail className="w-3.5 h-3.5 text-blue-400" />
               <span>Contact Seesami Data Consulting</span>
             </button>
           </div>
         </div>
       </div>
-
+ 
       {/* --- MAIN PAGE GRAPH & METRICS PANEL (FROSTED GLASS CARD WRAPPER) --- */}
       {activeSubmission && activeEvResult && (
-        <div className="w-full bg-white/5 backdrop-blur-md py-6 border-b border-white/10 px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="w-full bg-slate-900/30 backdrop-blur-md py-6 border-b border-white/5 px-4 sm:px-6 lg:px-8 relative z-10 text-slate-100">
           <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
             
             {/* Project Quick Overview */}
-            <div className="bg-white/5 backdrop-blur-md border border-white/10 p-5 rounded-2xl flex flex-col justify-between">
+            <div className="bg-white/5 backdrop-blur-md border border-white/10 p-5 rounded-2xl flex flex-col justify-between shadow-xl">
               <div>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/30 mb-2 uppercase">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold tracking-wider bg-blue-500/10 text-blue-300 border border-blue-500/20 mb-2 uppercase">
                   {activeSubmission.productType}
                 </span>
                 <h3 className="text-base font-bold truncate text-white">{activeSubmission.title}</h3>
                 <p className="text-[10px] text-slate-400 mt-1 font-mono tracking-tight uppercase">{activeSubmission.therapeuticArea}</p>
               </div>
-
+ 
               <div className="border-t border-white/5 pt-3 mt-4">
                 <div className="flex justify-between text-2xs text-slate-400">
                   <span>Appraisal Risk:</span>
                   <span className={`font-bold tracking-wider ${
                     (currentFeedbackLoop?.adjustedRisk === "Low") ? "text-emerald-400" :
-                    (currentFeedbackLoop?.adjustedRisk === "Medium") ? "text-amber-400" : "text-rose-400"
+                    (currentFeedbackLoop?.adjustedRisk === "Medium") ? "text-amber-400" : "text-rose-455"
                   }`}>
                     {currentFeedbackLoop?.adjustedRisk.toUpperCase()}
                   </span>
                 </div>
                 <div className="flex justify-between text-2xs text-slate-400 mt-1">
                   <span>Target Agencies:</span>
-                  <span className="font-bold text-slate-200">{activeSubmission.regions.join(", ")}</span>
+                  <span className="font-bold text-slate-300">{activeSubmission.regions.join(", ")}</span>
                 </div>
               </div>
             </div>
-
+ 
             {/* Overall Adherence Score Gauge */}
-            <div className="bg-white/5 backdrop-blur-md border border-white/10 p-5 rounded-2xl flex flex-col justify-between relative overflow-hidden">
+            <div className="bg-white/5 backdrop-blur-md border border-white/10 p-5 rounded-2xl flex flex-col justify-between relative overflow-hidden shadow-xl">
               <div className="flex justify-between items-start">
                 <h4 className="text-3xs uppercase tracking-widest text-slate-400 font-bold flex items-center gap-1">
                   Compliance Rating
                   <span title="Global cross-region standard score" className="cursor-help">
-                    <HelpCircle className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 transition" />
+                    <HelpCircle className="w-3.5 h-3.5 text-slate-450 hover:text-slate-300 transition" />
                   </span>
                 </h4>
                 {currentFeedbackLoop && currentFeedbackLoop.pointsFromRecs + currentFeedbackLoop.docPoints > 0 && (
-                  <span className="text-[9px] text-emerald-400 font-mono flex items-center gap-0.5 animate-pulse bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
+                  <span className="text-[9px] text-emerald-300 font-mono flex items-center gap-0.5 animate-pulse bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
                     <Zap className="w-2.5 h-2.5 text-emerald-400" />
                     +{currentFeedbackLoop.pointsFromRecs + currentFeedbackLoop.docPoints} Boosted
                   </span>
                 )}
               </div>
-
+ 
               <div className="my-2.5 flex items-baseline gap-2">
                 <span className="text-4xl font-mono font-extrabold tracking-tight text-white">
                   {currentFeedbackLoop?.adjustedOverall ?? activeEvResult.overallScore}%
                 </span>
-                <span className="text-slate-500 text-xs font-mono">baseline: {activeEvResult.overallScore}%</span>
+                <span className="text-slate-400 text-xs font-mono">baseline: {activeEvResult.overallScore}%</span>
               </div>
-
+ 
               <div>
                 <div className="flex justify-between text-3xs text-slate-400 mb-1">
                   <span>Status Bar</span>
                   <span>Goal: 85%+ (Optimal)</span>
                 </div>
-                <div className="w-full bg-slate-900/60 h-2 rounded-full overflow-hidden border border-white/5">
+                <div className="w-full bg-white/5 h-2 rounded-full overflow-hidden border border-white/5">
                   <div 
                     className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400" 
                     style={{ width: `${currentFeedbackLoop?.adjustedOverall ?? activeEvResult.overallScore}%` }}
@@ -787,26 +854,26 @@ export default function App() {
                 </div>
               </div>
             </div>
-
+ 
             {/* Document Completeness Percentage */}
-            <div className="bg-white/5 backdrop-blur-md border border-white/10 p-5 rounded-2xl flex flex-col justify-between">
+            <div className="bg-white/5 backdrop-blur-md border border-white/10 p-5 rounded-2xl flex flex-col justify-between shadow-xl">
               <h4 className="text-3xs uppercase tracking-widest text-slate-400 font-bold">Dossier Binder Completeness</h4>
               
               <div className="my-2.5">
-                <span className="text-3xl font-mono font-bold text-slate-100">
+                <span className="text-3xl font-mono font-bold text-white">
                   {currentFeedbackLoop?.uploadedCount ?? 0}
                   <span className="text-slate-500 font-medium text-base"> / </span>
                   {currentFeedbackLoop?.totalCount ?? 0}
                 </span>
                 <p className="text-[10px] text-slate-400 mt-1">Legally mapped required files provided</p>
               </div>
-
+ 
               <div>
-                <div className="flex justify-between text-3xs text-slate-500 mb-0.5">
+                <div className="flex justify-between text-3xs text-slate-400 mb-0.5">
                   <span>Provided Ratio</span>
-                  <span className="text-blue-300 font-bold">{Math.round(currentFeedbackLoop?.percentDocumentsCompleted ?? 0)}%</span>
+                  <span className="text-blue-400">{Math.round(currentFeedbackLoop?.percentDocumentsCompleted ?? 0)}%</span>
                 </div>
-                <div className="w-full bg-slate-900/60 h-1.5 rounded-full overflow-hidden border border-white/5">
+                <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden border border-white/5">
                   <div 
                     className="h-full rounded-full bg-blue-500 transition-all duration-350"
                     style={{ width: `${currentFeedbackLoop?.percentDocumentsCompleted ?? 0}%` }}
@@ -814,52 +881,52 @@ export default function App() {
                 </div>
               </div>
             </div>
-
+ 
             {/* Realtime Action Improvements Count */}
-            <div className="bg-white/5 backdrop-blur-md border border-white/10 p-5 rounded-2xl flex flex-col justify-between">
+            <div className="bg-white/5 backdrop-blur-md border border-white/10 p-5 rounded-2xl flex flex-col justify-between shadow-xl">
               <h4 className="text-3xs uppercase tracking-widest text-emerald-400 font-bold flex items-center gap-1">
-                <CheckCircle className="w-3.5 h-3.5" />
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-500/60" />
                 Adaptive Learning Status
               </h4>
-
+ 
               <div className="my-2.5">
                 <span className="text-3xl font-mono font-semibold text-emerald-400">
                   {currentFeedbackLoop?.appliedCount ?? 0}
                 </span>
                 <span className="text-[10px] text-slate-400 block mt-1">Recommendations simulated & aligned</span>
               </div>
-
+ 
               <div className="text-[10px] text-slate-400 leading-normal border-t border-white/5 pt-2 italic">
                 Toggle compliance checklist checkboxes in the app tabs below to dynamically simulate evidence enhancement.
               </div>
             </div>
-
+ 
           </div>
         </div>
       )}
-
-      {/* --- INTERACTIVE MULTI-TAB NAVIGATION (FROSTED SLIDER) --- */}
-      <nav className="bg-white/5 backdrop-blur-xl border-b border-white/10 relative z-20">
+ 
+      {/* --- INTERACTIVE MULTI-TAB NAVIGATION (Frosted Dark Glass) --- */}
+      <nav className="bg-slate-950/40 backdrop-blur-md border-b border-white/5 relative z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-2 sm:space-x-6">
           <button
             onClick={() => setActiveTab("submissions")}
             className={`py-4 px-3 border-b-2 font-semibold text-sm flex items-center gap-2 transition cursor-pointer ${
               activeTab === "submissions"
                 ? "border-blue-500 text-blue-400"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/5"
+                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/10"
             }`}
             id="tab-submissions"
           >
             <Layers className="w-4 h-4" />
             <span>Submission Benders</span>
           </button>
-
+ 
           <button
             onClick={() => setActiveTab("ai-advisor")}
             className={`py-4 px-3 border-b-2 font-semibold text-sm flex items-center gap-2 transition cursor-pointer ${
               activeTab === "ai-advisor"
                 ? "border-blue-500 text-blue-400"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/5"
+                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/10"
             }`}
             id="tab-ai-advisor"
           >
@@ -869,46 +936,46 @@ export default function App() {
               <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
             )}
           </button>
-
+ 
           <button
             onClick={() => setActiveTab("policy-alerts")}
             className={`py-4 px-3 border-b-2 font-semibold text-sm flex items-center gap-2 transition cursor-pointer ${
               activeTab === "policy-alerts"
                 ? "border-blue-500 text-blue-400"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/5"
+                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/10"
             }`}
-            id="tab-policy-alerts"
+             id="tab-policy-alerts"
           >
             <AlertTriangle className="w-4 h-4" />
             <span>Compliance Policy Feed</span>
-            <span className="px-1.5 py-0.5 text-[9px] font-mono rounded bg-rose-500/35 text-rose-200 border border-rose-500/40">5</span>
+            <span className="px-1.5 py-0.5 text-[9px] font-mono rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">5</span>
           </button>
-
+ 
           <button
             onClick={() => setActiveTab("guidelines")}
             className={`py-4 px-3 border-b-2 font-semibold text-sm flex items-center gap-2 transition cursor-pointer ${
               activeTab === "guidelines"
                 ? "border-blue-500 text-blue-400"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/5"
+                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/10"
             }`}
             id="tab-guidelines"
           >
             <BookOpen className="w-4 h-4" />
             <span>Regional Boards Reference</span>
           </button>
-
+ 
           <button
             onClick={() => setActiveTab("knowledge-base")}
             className={`py-4 px-3 border-b-2 font-semibold text-sm flex items-center gap-2 transition cursor-pointer ${
               activeTab === "knowledge-base"
                 ? "border-blue-500 text-blue-400"
-                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/5"
+                : "border-transparent text-slate-400 hover:text-slate-200 hover:border-white/10"
             }`}
             id="tab-knowledge-base"
           >
             <Database className="w-4 h-4 text-emerald-400" />
             <span>Expert RAG Rules</span>
-            <span className="px-1.5 py-0.5 text-[9px] font-mono rounded bg-emerald-500/30 text-emerald-300 border border-emerald-500/40">
+            <span className="px-1.5 py-0.5 text-[9px] font-mono rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
               {knowledgeItems.length}
             </span>
           </button>
@@ -927,7 +994,7 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               
               {/* Submission Specifications Form Panel (Left - Frosted Window) */}
-              <div className="lg:col-span-4 bg-white/5 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-xl space-y-6">
+              <div className="lg:col-span-4 bg-white/5 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-xl space-y-6 text-slate-200">
                 <div>
                   <h2 className="text-base font-bold text-white flex items-center gap-2 border-b border-white/5 pb-2">
                     <FileText className="w-4 h-4 text-blue-400" />
@@ -940,29 +1007,29 @@ export default function App() {
                   <div className="space-y-4">
                     {/* Title */}
                     <div>
-                      <label className="block text-2xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Dossier / Therapy Title</label>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-slate-300 mb-1">Dossier / Therapy Title</label>
                       <input
                         type="text"
                         value={activeSubmission.title}
                         onChange={(e) => handleDirectSubmissionValueChange("title", e.target.value)}
-                        className="w-full text-sm bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-slate-900/80 transition"
+                        className="w-full text-sm bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-slate-850 transition font-medium"
                       />
                     </div>
 
                     {/* Area */}
                     <div>
-                      <label className="block text-2xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Therapeutic Specialty Area</label>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-slate-300 mb-1">Therapeutic Specialty Area</label>
                       <input
                         type="text"
                         value={activeSubmission.therapeuticArea}
                         onChange={(e) => handleDirectSubmissionValueChange("therapeuticArea", e.target.value)}
-                        className="w-full text-sm bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-slate-900/80 transition"
+                        className="w-full text-sm bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-slate-850 transition font-medium"
                       />
                     </div>
 
                     {/* Regions Selector checkboxes */}
                     <div>
-                      <label className="block text-2xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Target HTA Regional Agencies</label>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-slate-300 mb-1">Target HTA Regional Agencies</label>
                       <div className="grid grid-cols-2 gap-2 mt-1.5">
                         {HTA_AGENCIES.map(a => (
                           <button
@@ -971,13 +1038,13 @@ export default function App() {
                             onClick={() => toggleRegionInSubmission(a.id)}
                             className={`px-3 py-1.5 rounded-lg text-2xs font-bold border text-left flex items-center justify-between transition cursor-pointer ${
                               activeSubmission.regions.includes(a.id)
-                                ? "bg-blue-500/20 border-blue-400/50 text-blue-300"
+                                ? "bg-blue-500/20 border-blue-450 text-blue-300 animate-pulse"
                                 : "bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-slate-200"
                             }`}
                           >
                             <span>{a.id} - {a.name}</span>
                             {activeSubmission.regions.includes(a.id) && (
-                              <CheckCircle className="w-3.5 h-3.5 text-blue-400" />
+                              <CheckCircle className="w-3.5 h-3.5 text-blue-400 inline" />
                             )}
                           </button>
                         ))}
@@ -986,84 +1053,84 @@ export default function App() {
 
                     {/* Clinical trial rating dropdown */}
                     <div>
-                      <label className="block text-2xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Efficacy Evidence Level</label>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-slate-300 mb-1">Efficacy Evidence Level</label>
                       <select
                         value={activeSubmission.clinicalEvidence}
                         onChange={(e) => handleDirectSubmissionValueChange("clinicalEvidence", e.target.value as any)}
-                        className="w-full text-sm bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
+                        className="w-full text-sm bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-550 transition cursor-pointer font-medium"
                       >
-                        <option value="phase_3_rct" className="bg-slate-905 text-white">Phase III randomised control trial (RCT)</option>
-                        <option value="phase_2_single_arm" className="bg-slate-905 text-white">Phase II Single-arm survival trial</option>
-                        <option value="rwe" className="bg-slate-905 text-white">Real-World Evidence Focus (Observational / Registry)</option>
-                        <option value="surrogate_only" className="bg-slate-905 text-white">Surrogate Biomarker study only (PFS, ORR)</option>
-                        <option value="observational" className="bg-slate-905 text-white">Observational clinical reviews</option>
+                        <option value="phase_3_rct" className="bg-slate-950 text-white">Phase III randomised control trial (RCT)</option>
+                        <option value="phase_2_single_arm" className="bg-slate-950 text-white">Phase II Single-arm survival trial</option>
+                        <option value="rwe" className="bg-slate-950 text-white">Real-World Evidence Focus (Observational / Registry)</option>
+                        <option value="surrogate_only" className="bg-slate-950 text-white">Surrogate Biomarker study only (PFS, ORR)</option>
+                        <option value="observational" className="bg-slate-950 text-white">Observational clinical reviews</option>
                       </select>
                     </div>
 
                     {/* Comparative Efficacy */}
                     <div>
-                      <label className="block text-2xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Demonstrated Comparative Efficacy</label>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-slate-300 mb-1">Demonstrated Comparative Efficacy</label>
                       <select
                         value={activeSubmission.comparativeEfficacy}
                         onChange={(e) => handleDirectSubmissionValueChange("comparativeEfficacy", e.target.value as any)}
-                        className="w-full text-sm bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
+                        className="w-full text-sm bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-550 transition cursor-pointer font-medium"
                       >
-                        <option value="superior" className="bg-slate-905 text-white">Superior efficacy compared to local drug standard</option>
-                        <option value="non_inferior" className="bg-slate-905 text-white">Non-inferior efficacy compared to alternative</option>
-                        <option value="unproven" className="bg-slate-905 text-white">Unproven relative clinical comparative benefit</option>
+                        <option value="superior" className="bg-slate-950 text-white">Superior efficacy compared to local drug standard</option>
+                        <option value="non_inferior" className="bg-slate-950 text-white">Non-inferior efficacy compared to alternative</option>
+                        <option value="unproven" className="bg-slate-950 text-white">Unproven relative clinical comparative benefit</option>
                       </select>
                     </div>
 
                     {/* Economic model */}
                     <div>
-                      <label className="block text-2xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Economic Appraisal Model</label>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-slate-300 mb-1">Economic Appraisal Model</label>
                       <select
                         value={activeSubmission.economicApproach}
                         onChange={(e) => handleDirectSubmissionValueChange("economicApproach", e.target.value as any)}
-                        className="w-full text-sm bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
+                        className="w-full text-sm bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-550 transition cursor-pointer font-medium"
                       >
-                        <option value="cost_utility" className="bg-slate-905 text-white">Cost-Utility analysis (QALY / ICER focus)</option>
-                        <option value="cost_effectiveness" className="bg-slate-905 text-white">Cost-Effectiveness analysis (Clinical endpoint focus)</option>
-                        <option value="cost_minimisation" className="bg-slate-905 text-white">Cost-Minimisation analysis (Equivalence demonstrated)</option>
-                        <option value="budget_impact_only" className="bg-slate-905 text-white">Budget Impact study only (unpriced product)</option>
+                        <option value="cost_utility" className="bg-slate-950 text-white">Cost-Utility analysis (QALY / ICER focus)</option>
+                        <option value="cost_effectiveness" className="bg-slate-950 text-white">Cost-Effectiveness analysis (Clinical endpoint focus)</option>
+                        <option value="cost_minimisation" className="bg-slate-950 text-white">Cost-Minimisation analysis (Equivalence demonstrated)</option>
+                        <option value="budget_impact_only" className="bg-slate-950 text-white">Budget Impact study only (unpriced product)</option>
                       </select>
                     </div>
 
                     {/* Patient centricity */}
                     <div>
-                      <label className="block text-2xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Patient Experience Data (PROs)</label>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-slate-300 mb-1">Patient Experience Data (PROs)</label>
                       <select
                         value={activeSubmission.patientDataIncluded}
                         onChange={(e) => handleDirectSubmissionValueChange("patientDataIncluded", e.target.value as any)}
-                        className="w-full text-sm bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
+                        className="w-full text-sm bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-550 transition cursor-pointer font-medium"
                       >
-                        <option value="robust" className="bg-slate-905 text-white">Robust (EQ-5D mapping + direct quality-of-life polls)</option>
-                        <option value="partial" className="bg-slate-905 text-white">Partial (Secondary surveys, literature estimates)</option>
-                        <option value="none" className="bg-slate-905 text-white">None (No client-reported registry files included)</option>
+                        <option value="robust" className="bg-slate-950 text-white">Robust (EQ-5D mapping + direct quality-of-life polls)</option>
+                        <option value="partial" className="bg-slate-950 text-white">Partial (Secondary surveys, literature estimates)</option>
+                        <option value="none" className="bg-slate-950 text-white">None (No client-reported registry files included)</option>
                       </select>
                     </div>
 
                     {/* Budget impact */}
                     <div>
-                      <label className="block text-2xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Estimated Net Local Budget Impact</label>
+                      <label className="block text-2xs font-bold uppercase tracking-wider text-slate-300 mb-1">Estimated Net Local Budget Impact</label>
                       <select
                         value={activeSubmission.budgetImpact}
                         onChange={(e) => handleDirectSubmissionValueChange("budgetImpact", e.target.value as any)}
-                        className="w-full text-sm bg-slate-950 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
+                        className="w-full text-sm bg-slate-900 border border-white/10 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-550 transition cursor-pointer font-medium"
                       >
-                        <option value="low" className="bg-slate-905 text-white">Low Impact (Negligible health system strain)</option>
-                        <option value="medium" className="bg-slate-905 text-white">Medium Impact (Fits standard fiscal projections)</option>
-                        <option value="high" className="bg-slate-905 text-white">High Impact (Severe budgetary exposure risk)</option>
+                        <option value="low" className="bg-slate-950 text-white">Low Impact (Negligible health system strain)</option>
+                        <option value="medium" className="bg-slate-950 text-white">Medium Impact (Fits standard fiscal projections)</option>
+                        <option value="high" className="bg-slate-950 text-white">High Impact (Severe budgetary exposure risk)</option>
                       </select>
                     </div>
 
                     <div className="border-t border-white/5 pt-4 flex gap-2.5">
                       <button
                         onClick={triggerEvaluation}
-                        className="flex-1 flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white py-2 px-4 rounded-lg text-sm font-semibold transition cursor-pointer hover:shadow-lg glow-btn"
+                        className="flex-1 flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-750 text-white py-2 px-4 rounded-lg text-sm font-semibold transition cursor-pointer hover:shadow-lg glow-btn"
                         id="evaluate-submission-ai-btn"
                       >
-                        <Sparkles className="w-4 h-4 text-blue-200" />
+                        <Sparkles className="w-4 h-4 text-blue-105 animate-pulse" />
                         <span>Evaluate with AI</span>
                       </button>
 
@@ -1083,19 +1150,18 @@ export default function App() {
               </div>
 
               {/* Dossier Document Management binder (Right - Frosted Window) */}
-              <div className="lg:col-span-8 space-y-6">
+              <div className="lg:col-span-8 space-y-6 text-slate-100">
                 
                 {/* Drag and Drop File ingestion component */}
                 <div className="bg-white/5 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-xl">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
                     <div>
                       <h2 className="text-base font-bold text-white flex items-center gap-2 border-b border-white/5 pb-1 sm:border-0 sm:pb-0">
-                        <FileCheck2 className="w-5 h-5 text-blue-400" />
+                        <FileCheck2 className="w-5 h-5 text-blue-405" />
                         Compliance Document Binder
                       </h2>
                       <p className="text-2xs text-slate-400 mt-1">Associate trial evidence manuscripts, economic calculators, and surveys.</p>
-                    </div>
-                    {activeSubmission && (
+                                     {activeSubmission && (
                       <span className="text-[10px] font-mono bg-blue-500/10 text-blue-300 px-3 py-1 rounded-full font-bold border border-blue-500/20 tracking-wider">
                         {documents.filter(d => d.requiredFor.some(r => activeSubmission.regions.includes(r)) && d.uploaded).length} 
                         / {documents.filter(d => d.requiredFor.some(r => activeSubmission.regions.includes(r))).length} Files Provided
@@ -1106,9 +1172,9 @@ export default function App() {
                   {activeSubmission ? (
                     <div className="space-y-4">
                       {/* Document Checklist list table */}
-                      <div className="overflow-x-auto border border-white/10 rounded-xl bg-slate-900/30">
-                        <table className="min-w-full divide-y divide-white/5 text-sm">
-                          <thead className="bg-white/5 text-slate-300">
+                      <div className="overflow-x-auto border border-white/10 rounded-xl bg-slate-900/40">
+                        <table className="min-w-full divide-y divide-white/10 text-sm">
+                          <thead className="bg-slate-900/60 text-slate-300">
                             <tr>
                               <th className="px-4 py-3 text-left text-xs font-bold tracking-wider uppercase">Document Name</th>
                               <th className="px-4 py-3 text-left text-xs font-bold tracking-wider uppercase">Category</th>
@@ -1117,37 +1183,37 @@ export default function App() {
                               <th className="px-4 py-3 text-right text-xs font-bold tracking-wider uppercase">Actions</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-white/5 bg-slate-950/20">
+                          <tbody className="divide-y divide-white/5 bg-transparent">
                             {documents.map((doc) => {
                               // Is it required for current selection?
                               const isRequired = doc.requiredFor.some((r) => activeSubmission.regions.includes(r));
                               
                               return (
-                                <tr key={doc.id} className={`transition duration-150 ${isRequired ? "opacity-100 hover:bg-white/5" : "opacity-35 bg-white-[1%]"}`}>
+                                <tr key={doc.id} className={`transition duration-150 ${isRequired ? "opacity-100 hover:bg-white/5" : "opacity-30 bg-white/5"}`}>
                                   <td className="px-4 py-3.5">
-                                    <div className="font-semibold text-slate-100">{doc.name}</div>
+                                    <div className="font-bold text-white">{doc.name}</div>
                                     {doc.uploaded ? (
-                                      <div className="text-2xs font-mono text-slate-400 mt-1 flex items-center gap-1.5 bg-white/5 py-1 px-2 rounded-md border border-white/5 w-fit">
+                                      <div className="text-2xs font-mono text-slate-350 mt-1 flex items-center gap-1.5 bg-white/5 py-1 px-2 rounded-md border border-white/10 w-fit">
                                         <span>📁 {doc.fileName} ({doc.fileSize})</span>
-                                        <span className="text-slate-500">•</span>
+                                        <span className="text-slate-400">•</span>
                                         <span>uploaded {doc.lastModified}</span>
                                       </div>
                                     ) : (
-                                      <div className="text-2xs text-rose-400 font-medium mt-1.5 flex items-center gap-1">
-                                        <Info className="w-3.5 h-3.5" /> Mandatory attachment missing
+                                      <div className="text-2xs text-rose-400 font-bold mt-1.5 flex items-center gap-1">
+                                        <Info className="w-3.5 h-3.5 text-rose-500" /> Mandatory attachment missing
                                       </div>
                                     )}
                                   </td>
-                                  <td className="px-4 py-3.5 text-xs text-slate-300">{doc.category}</td>
+                                  <td className="px-4 py-3.5 text-xs text-slate-300 font-medium">{doc.category}</td>
                                   <td className="px-4 py-3.5">
                                     <div className="flex gap-1 flex-wrap">
                                       {doc.requiredFor.map(r => (
                                         <span 
                                           key={r} 
-                                          className={`px-2 py-0.5 rounded text-[8px] font-mono font-bold ${
+                                          className={`px-2 py-0.5 rounded text-[8px] font-mono font-bold border ${
                                             activeSubmission.regions.includes(r)
-                                              ? "bg-blue-500/20 text-blue-300 border border-blue-500/30"
-                                              : "bg-white/5 text-slate-500 border border-white/5"
+                                              ? "bg-blue-500/20 text-blue-300 border-blue-400/30"
+                                              : "bg-white/5 text-slate-500 border-white/5"
                                           }`}
                                         >
                                           {r}
@@ -1156,10 +1222,10 @@ export default function App() {
                                     </div>
                                   </td>
                                   <td className="px-4 py-3.5">
-                                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-2xs font-mono font-bold ${
+                                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-2xs font-mono font-bold border ${
                                       doc.uploaded 
-                                        ? doc.reviewStatus === "Verified" ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/25" : "bg-amber-500/15 text-amber-300 border border-amber-500/25"
-                                        : "bg-white/5 text-slate-500 border border-white/5"
+                                        ? doc.reviewStatus === "Verified" ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                                        : "bg-white/5 text-slate-500 border-white/10"
                                     }`}>
                                       {doc.uploaded ? doc.reviewStatus : "Missing"}
                                     </span>
@@ -1171,9 +1237,9 @@ export default function App() {
                                           setUploadTargetDocId(doc.id);
                                           fileInputRef.current?.click();
                                         }}
-                                        className="inline-flex items-center gap-1 bg-white/5 hover:bg-white/10 text-slate-200 px-3 py-1 rounded-lg text-xs font-semibold border border-white/10 transition cursor-pointer"
+                                        className="inline-flex items-center gap-1 bg-white/5 hover:bg-white/10 text-slate-100 px-3 py-1 rounded-lg text-xs font-bold border border-white/15 transition cursor-pointer"
                                       >
-                                        <Upload className="w-3 h-3" />
+                                        <Upload className="w-3 h-3 text-slate-300" />
                                         <span>Upload</span>
                                       </button>
                                       {doc.uploaded && (
@@ -1181,7 +1247,7 @@ export default function App() {
                                           onClick={() => {
                                             setDocuments(prev => prev.map(d => d.id === doc.id ? { ...d, uploaded: false, fileName: null, fileSize: null, lastModified: null, reviewStatus: "Missing" } : d));
                                           }}
-                                          className="text-xs text-rose-400 hover:text-rose-300 hover:underline px-1 py-1 transition cursor-pointer"
+                                          className="text-xs text-rose-300 hover:text-rose-200 hover:underline px-1 py-1 font-bold transition cursor-pointer"
                                         >
                                           Clear
                                         </button>
@@ -1211,7 +1277,7 @@ export default function App() {
                         onDragLeave={handleDrag}
                         onDrop={handleDrop}
                         className={`border-2 border-dashed rounded-xl p-8 text-center transition ${
-                          dragActive ? "border-blue-500 bg-blue-500/10" : "border-white/10 hover:bg-white/5 hover:border-white/20"
+                          dragActive ? "border-blue-500 bg-blue-500/10" : "border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20"
                         }`}
                       >
                         <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
@@ -1220,7 +1286,7 @@ export default function App() {
                         
                         {uploadTargetDocId && (
                           <div className="mt-3 text-xs bg-blue-500/20 text-blue-300 inline-flex items-center gap-1.5 px-3 py-1 rounded border border-blue-500/30">
-                            <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+                            <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
                             Targeting: <strong className="font-bold">{documents.find(d => d.id === uploadTargetDocId)?.name}</strong>
                           </div>
                         )}
@@ -1232,29 +1298,30 @@ export default function App() {
                 </div>
 
                 {/* Regional appraisal highlights widget */}
-                <div className="bg-white/5 backdrop-blur-md p-5 rounded-xl border border-white/10">
+                <div className="bg-white/5 backdrop-blur-md p-5 rounded-2xl border border-white/10 shadow-xl">
                   <h3 className="text-3xs font-bold text-slate-400 uppercase tracking-widest mb-3">Priority Guidelines Checkpoints</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-white/5 p-4 rounded-xl border border-white/5">
-                      <div className="flex items-center gap-2 text-xs font-bold text-white border-b border-white/5 pb-2 mb-2">
+                    <div className="bg-white/5 p-4 rounded-xl border border-white/10">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-200 border-b border-white/5 pb-2 mb-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
                         EMA / EU JCA Framework
                       </div>
-                      <p className="text-2xs text-slate-300 leading-relaxed text-justify">
+                      <p className="text-2xs text-slate-400 leading-relaxed text-justify">
                         Evaluations prioritize RCT comparative effectiveness using strictly direct PICO mappings. Economical cost-minimisation models are completely decoupled.
                       </p>
                     </div>
-                    <div className="bg-white/5 p-4 rounded-xl border border-white/5">
-                      <div className="flex items-center gap-2 text-xs font-bold text-white border-b border-white/5 pb-2 mb-2">
+                    <div className="bg-white/5 p-4 rounded-xl border border-white/10">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-200 border-b border-white/5 pb-2 mb-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
                         UK NICE ICER Framework
                       </div>
-                      <p className="text-2xs text-slate-300 leading-relaxed text-justify">
+                      <p className="text-2xs text-slate-400 leading-relaxed text-justify">
                         Appraisals mandate Cost-Utility analysis mapping standard EQ-5D measurements. ICER threshold rests firmly within £20,000–£30,000/QALY increments.
                       </p>
                     </div>
                   </div>
                 </div>
+              </div>
 
               </div>
 
@@ -1505,26 +1572,26 @@ export default function App() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
               
               {/* Regional policy alerts (Left 7) */}
-              <div className="lg:col-span-7 bg-white/5 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-xl space-y-5">
+              <div className="lg:col-span-7 bg-white/5 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-xl space-y-5 text-slate-100">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/5 pb-4">
                   <div>
                     <h2 className="text-base font-bold text-white flex items-center gap-1.5">
-                      <Globe2 className="w-5 h-5 text-blue-400" />
+                      <Globe2 className="w-5 h-5 text-blue-405" />
                       HTA Compliance Policy Shifts
                     </h2>
                     <p className="text-2xs text-slate-400 mt-1">Monitored agency updates, PICO transitions, & regulatory modifications</p>
                   </div>
-
+ 
                   {/* Filter tabs */}
                   <div className="flex gap-1 flex-wrap">
                     {(["ALL", "EU", "UK", "USA", "CAN", "AUS"] as const).map((r) => (
                       <button
                         key={r}
                         onClick={() => setFilterRegion(r)}
-                        className={`px-2 py-1 text-[9px] font-mono font-bold rounded-md border transition cursor-pointer ${
+                        className={`px-2.5 py-1 text-[9px] font-mono font-bold rounded-md border transition cursor-pointer ${
                           filterRegion === r
-                            ? "bg-blue-500/20 border-blue-400/50 text-blue-300"
-                            : "bg-white/5 border-white/10 text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                            ? "bg-blue-500/20 border-blue-305 text-blue-300 shadow-md"
+                            : "bg-white/5 border-white/10 text-slate-400 hover:bg-white/10"
                         }`}
                       >
                         {r}
@@ -1532,22 +1599,22 @@ export default function App() {
                     ))}
                   </div>
                 </div>
-
-                <div className="divide-y divide-white/10 space-y-3">
+ 
+                 <div className="divide-y divide-white/5 space-y-3">
                   {alerts
                     .filter((al) => filterRegion === "ALL" || al.agency === filterRegion)
                     .map((alertItem) => (
-                      <div key={alertItem.id} className="py-4 first:pt-1 last:pb-1 space-y-2 group">
+                      <div key={alertItem.id} className="py-4 first:pt-1 last:pb-1 space-y-2 group text-left">
                         <div className="flex items-center justify-between gap-2.5 flex-wrap">
                           <div className="flex items-center gap-2">
                             <span className={`px-2 py-0.5 rounded text-[8px] font-mono font-bold tracking-tight ${
                               alertItem.severity === "critical" ? "bg-rose-500/20 text-rose-300 border border-rose-500/30" :
-                              alertItem.severity === "warning" ? "bg-amber-500/20 text-amber-300 border border-amber-500/25" :
-                              "bg-blue-500/20 text-blue-300 border border-blue-500/25"
+                              alertItem.severity === "warning" ? "bg-amber-500/20 text-amber-300 border-amber-500/30" :
+                              "bg-blue-500/20 text-blue-300 border border-blue-500/30"
                             }`}>
                               {alertItem.severity.toUpperCase()}
                             </span>
-                            <span className="text-[8px] font-mono text-slate-400 font-bold uppercase p-0.5 bg-white/5 border border-white/5 rounded">
+                            <span className="text-[8px] font-mono text-slate-400 border border-white/10 rounded px-1.5 py-0.5 bg-white/5 uppercase">
                               {alertItem.agency} AGENCY
                             </span>
                             <h4 className="text-xs font-bold text-white font-sans group-hover:text-blue-400 transition ml-1">
@@ -1556,13 +1623,13 @@ export default function App() {
                           </div>
                           <span className="text-2xs font-mono text-slate-400">{alertItem.date}</span>
                         </div>
-
-                        <p className="text-xs text-slate-300 pl-2.5 border-l-2 border-white/10 italic leading-relaxed text-justify">
+ 
+                        <p className="text-xs text-slate-300 pl-2.5 border-l-2 border-slate-500 italic leading-relaxed text-justify">
                           {alertItem.summary}
                         </p>
-
-                        <div className="bg-slate-900/60 rounded-lg p-3 border border-white/5 text-2xs text-slate-350 leading-relaxed">
-                          <span className="font-semibold text-slate-200 block mb-1 text-[9px] uppercase tracking-wider">Submission Impact Implications</span>
+ 
+                        <div className="bg-white/5 rounded-lg p-3 border border-white/5 text-2xs text-slate-350 leading-relaxed font-normal">
+                          <span className="font-bold text-slate-200 block mb-1 text-[9px] uppercase tracking-wider">Submission Impact Implications</span>
                           {alertItem.impactOnSubmission}
                         </div>
                       </div>
@@ -1571,29 +1638,29 @@ export default function App() {
               </div>
 
               {/* Dynamic compliance AI advisory service (Right 5) */}
-              <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 text-slate-100 p-6 rounded-2xl border border-white/10 shadow-2xl space-y-6 flex flex-col justify-between">
+              <div className="lg:col-span-5 bg-white/5 backdrop-blur-md text-slate-100 p-6 rounded-2xl border border-white/10 shadow-xl space-y-6 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center gap-3 mb-3 border-b border-white/5 pb-3">
-                    <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center border border-blue-500/25">
-                      <Sparkles className="text-blue-300 w-5 h-5 animate-pulse" />
+                    <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center border border-white/10 mt-0.5">
+                      <Sparkles className="text-blue-400 w-5 h-5 animate-pulse" />
                     </div>
                     <div>
                       <h3 className="text-base font-bold text-white">Ask AI HTA Compliance Expert</h3>
-                      <span className="text-[9px] font-mono text-blue-300 block tracking-wider uppercase">Generative Regulatory Consultation</span>
+                      <span className="text-[9px] font-mono text-blue-300 block tracking-wider uppercase font-bold">Generative Regulatory Consultation</span>
                     </div>
                   </div>
-
-                  <p className="text-xs text-slate-300 leading-relaxed text-justify">
+  
+                  <p className="text-xs text-slate-400 leading-relaxed text-justify">
                     Query international regulatory guidelines. Ask targeted questions about clinical trial comparators, health economics modeling parameters, or regional review rules.
                   </p>
-
-                  <form onSubmit={triggerConsultation} className="space-y-4 mt-5">
+  
+                  <form onSubmit={triggerConsultation} className="space-y-4 mt-5 text-left">
                     <div>
                       <label className="block text-[9px] uppercase tracking-wider text-slate-400 font-bold mb-1">Target HTA Board Focus:</label>
                       <select
                         value={consultRegion}
                         onChange={(e) => setConsultRegion(e.target.value as any)}
-                        className="w-full bg-slate-900 text-slate-100 text-xs py-2 px-3 rounded-lg border border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                        className="w-full bg-slate-930 text-white text-xs py-2 px-3 rounded-lg border border-white/15 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer font-bold shadow-md"
                       >
                         <option value="Global">Global / Generic Multi-Regional Strategy</option>
                         <option value="EU">EU Joint Clinical Assessment (JCA) Board</option>
@@ -1603,7 +1670,7 @@ export default function App() {
                         <option value="AUS">Australia PBAC Benefits Board</option>
                       </select>
                     </div>
-
+  
                     <div>
                       <label className="block text-[9px] uppercase tracking-wider text-slate-400 font-bold mb-1">Dossier / Compliance Query:</label>
                       <textarea
@@ -1611,15 +1678,15 @@ export default function App() {
                         onChange={(e) => setConsultQuery(e.target.value)}
                         placeholder="e.g. What comparator standard is preferred by NICE for triple-negative breast cancer therapies, and how are surrogate endpoints weighted?"
                         rows={4}
-                        className="w-full bg-slate-900 text-slate-100 text-xs py-2 px-3 rounded-lg border border-white/10 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-500"
+                        className="w-full bg-slate-930 text-white text-xs py-2 px-3 rounded-lg border border-white/15 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-slate-500 font-medium shadow-md"
                         id="consultation-input-query"
                       />
                     </div>
-
+  
                     <button
                       type="submit"
                       disabled={isConsulting || !consultQuery.trim()}
-                      className="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 px-4 rounded-lg text-xs font-bold tracking-wider uppercase transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 shadow-lg glow-btn"
+                      className="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 px-4 rounded-lg text-xs font-bold tracking-wider uppercase transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 shadow-lg hover:shadow-xl"
                       id="submit-consultation-btn"
                     >
                       {isConsulting ? (
@@ -1636,27 +1703,34 @@ export default function App() {
                     </button>
                   </form>
                 </div>
-
+  
                 {/* Consultation Answer Display */}
                 {(consultAnswer || isConsulting) && (
-                  <div className="bg-slate-950/80 p-4 rounded-xl border border-white/10 mt-5 max-h-72 overflow-y-auto">
-                    <span className="text-[8px] tracking-wider uppercase font-mono font-bold text-blue-300 block border-b border-white/5 pb-1 mb-2">AI Expert Response:</span>
+                  <div className="bg-slate-950 p-4 rounded-xl border border-white/5 mt-5 max-h-72 overflow-y-auto text-left shadow-inner">
+                    <div className="flex justify-between items-center border-b border-white/5 pb-1 mb-2">
+                      <span className="text-[8px] tracking-wider uppercase font-mono font-bold text-blue-300 block">AI Expert Response:</span>
+                      {!isConsulting && (
+                        <span className="text-[8px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded flex items-center gap-1 animate-pulse">
+                          <span>📁 Auto-Saved to /knowledge-base</span>
+                        </span>
+                      )}
+                    </div>
                     {isConsulting ? (
-                      <div className="flex items-center gap-2 text-xs text-blue-300 py-2 font-mono">
-                        <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+                      <div className="flex items-center gap-2 text-xs text-blue-400 py-2 font-mono font-bold">
+                        <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
                         Scanning guidelines database...
                       </div>
                     ) : (
-                      <div className="text-xs text-slate-200 leading-relaxed font-sans space-y-2 markdown-body text-justify">
+                      <div className="text-xs text-slate-300 leading-relaxed font-sans space-y-2 markdown-body text-justify font-medium">
                         <Markdown>{consultAnswer ?? ""}</Markdown>
                       </div>
                     )}
                   </div>
                 )}
               </div>
-
+ 
             </div>
-
+ 
           </div>
         )}
 
@@ -2055,48 +2129,48 @@ export default function App() {
               </div>
 
               {/* SECTION SEPARATOR */}
-              <div className="border-t border-white/5 pt-8 mt-12">
+              <div className="border-t border-slate-200 pt-8 mt-12 text-left">
                 <div className="mb-4">
-                  <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">Regional Appraisal Board Reference Directory</h3>
-                  <p className="text-3xs text-slate-550 leading-relaxed">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-slate-800 mb-1">Regional Appraisal Board Reference Directory</h3>
+                  <p className="text-3xs text-slate-500 leading-relaxed font-semibold">
                     Check standard regional utility expectations, localized value modifiers, and official state domains.
                   </p>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {HTA_AGENCIES.map(agency => (
-                    <div key={agency.id} className="bg-white/5 p-5 rounded-2xl border border-white/5 hover:border-white/10 hover:bg-white-[6%] transition duration-200 flex flex-col justify-between">
+                    <div key={agency.id} className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-slate-350 hover:bg-slate-50/50 shadow-sm transition duration-200 flex flex-col justify-between text-slate-800">
                       <div>
-                        <div className="flex justify-between items-center border-b border-white/5 pb-2.5 mb-3">
+                        <div className="flex justify-between items-center border-b border-slate-150 pb-2.5 mb-3">
                           <div>
-                            <span className="text-blue-300 font-mono font-bold text-[10px] bg-blue-500/15 border border-blue-500/20 px-2 py-0.5 rounded-lg block">{agency.id}</span>
+                            <span className="text-blue-700 font-mono font-bold text-[10px] bg-blue-50/80 border border-blue-200 px-2 py-0.5 rounded-lg block">{agency.id}</span>
                           </div>
-                          <span className="text-3xs font-mono text-slate-400 uppercase tracking-widest">{agency.jurisdiction.split(" ")[0]}</span>
+                          <span className="text-3xs font-mono text-slate-500 font-bold uppercase tracking-widest">{agency.jurisdiction.split(" ")[0]}</span>
                         </div>
 
-                        <h3 className="text-xs font-bold text-white font-sans">{agency.name}</h3>
-                        <p className="text-[10px] text-slate-400 font-semibold font-mono italic">{agency.fullName}</p>
+                        <h3 className="text-xs font-bold text-slate-900 font-sans">{agency.name}</h3>
+                        <p className="text-[10px] text-slate-500 font-bold font-mono italic">{agency.fullName}</p>
                         
                         <div className="space-y-3 mt-4 text-xs leading-relaxed">
                           <div>
-                            <strong className="text-slate-400 text-[8px] uppercase tracking-widest font-bold block">Primary Evaluation Focus</strong>
-                            <span className="text-slate-200 text-2xs block mt-0.5">{agency.focus}</span>
+                            <strong className="text-slate-505 text-[8px] uppercase tracking-widest font-extrabold block">Primary Evaluation Focus</strong>
+                            <span className="text-slate-705 text-2xs block mt-0.5 font-semibold">{agency.focus}</span>
                           </div>
                           <div>
-                            <strong className="text-slate-400 text-[8px] uppercase tracking-widest font-bold block">Relational Cost Ceiling</strong>
-                            <span className="text-2xs font-mono block text-blue-300 mt-0.5">
+                            <strong className="text-slate-550 text-[8px] uppercase tracking-widest font-extrabold block">Relational Cost Ceiling</strong>
+                            <span className="text-2xs font-mono block text-blue-700 font-bold mt-0.5">
                               {agency.costEfficacyThreshold}
                             </span>
                           </div>
                           <div>
-                            <strong className="text-slate-400 text-[8px] uppercase tracking-widest font-bold block">Methodological Preference</strong>
-                            <span className="text-slate-200 text-2xs block mt-0.5">{agency.preferredUtilityMethod}</span>
+                            <strong className="text-slate-550 text-[8px] uppercase tracking-widest font-extrabold block">Methodological Preference</strong>
+                            <span className="text-slate-705 text-2xs block mt-0.5 font-semibold">{agency.preferredUtilityMethod}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="border-t border-white/5 pt-3 mt-5 flex justify-between items-center flex-wrap gap-2">
-                        <span className="text-3xs font-mono text-slate-500">Jurisdiction: {agency.jurisdiction}</span>
+                      <div className="border-t border-slate-150 pt-3 mt-5 flex justify-between items-center flex-wrap gap-2">
+                        <span className="text-3xs font-mono text-slate-500 font-semibold font-bold">Jurisdiction: {agency.jurisdiction}</span>
                         <div className="flex gap-2">
                           {agency.links.map((linkStr, i) => (
                             <a 
@@ -2104,7 +2178,7 @@ export default function App() {
                               href={linkStr} 
                               target="_blank" 
                               rel="noopener noreferrer" 
-                              className="text-blue-400 hover:text-blue-300 hover:underline text-2xs font-bold inline-flex items-center gap-0.5"
+                              className="text-blue-650 hover:text-blue-800 hover:underline text-2xs font-bold inline-flex items-center gap-0.5"
                             >
                               <span>Official Portal</span>
                               <ExternalLink className="w-3" />
@@ -2118,10 +2192,10 @@ export default function App() {
               </div>
 
               {/* Comparative methodologies consultant banner shortcut */}
-              <div className="bg-gradient-to-r from-blue-950/60 via-slate-900/60 to-indigo-950/60 text-white p-6 rounded-2xl border border-white/10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
-                <div className="space-y-2 max-w-2xl">
-                  <h3 className="text-sm font-bold text-blue-200 uppercase tracking-widest">Need Complex Multi-Regional PICO Support?</h3>
-                  <p className="text-xs text-slate-300 leading-relaxed text-justify">
+              <div className="bg-gradient-to-r from-blue-50 via-slate-50 to-indigo-50 text-slate-800 p-6 rounded-2xl border border-blue-200 flex flex-col md:flex-row items-center justify-between gap-6 shadow-md text-left">
+                <div className="space-y-2 max-w-2xl font-semibold">
+                  <h3 className="text-sm font-bold text-blue-850 uppercase tracking-widest">Need Complex Multi-Regional PICO Support?</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed text-justify font-semibold">
                     Every target country board defines its baseline comparator landscape uniquely. Choosing a comparator that is not standard clinical practice in Australia or Canada, even if FDA-approved, may yield an immediate negative medical recommendation. Coordinate early using scientific consult files.
                   </p>
                 </div>
@@ -2130,7 +2204,7 @@ export default function App() {
                     setActiveTab("policy-alerts");
                     setConsultQuery("How are indirect comparators and network meta-analyses reviewed by PBAC Australia and EU JCA?");
                   }}
-                  className="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow-md flex items-center gap-1.5 cursor-pointer transition flex-shrink-0 glow-btn"
+                  className="bg-blue-650 hover:bg-blue-750 text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow-md flex items-center gap-1.5 cursor-pointer transition flex-shrink-0"
                 >
                   <span>Consult Comparator Expert</span>
                   <ArrowRight className="w-4 h-4" />

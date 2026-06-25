@@ -114,3 +114,129 @@
 .animate-fade-in {
   animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* --- Daylight (Light) Theme Overrides --- */
+.theme-day {
+  background-color: #f8fafc !important;
+  color: #1e293b !important;
+}
+
+.theme-day header {
+  background-color: rgba(255, 255, 255, 0.8) !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
+}
+
+.theme-day .bg-slate-900\/40,
+.theme-day .bg-slate-900,
+.theme-day .bg-slate-950,
+.theme-day .bg-slate-950\/80 {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  border-color: #e2e8f0 !important;
+}
+
+.theme-day .bg-slate-930 {
+  background-color: #f1f5f9 !important;
+  color: #1e293b !important;
+}
+
+.theme-day .bg-white\/5 {
+  background-color: #ffffff !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03) !important;
+}
+
+.theme-day .bg-white\/10 {
+  background-color: #f1f5f9 !important;
+}
+
+.theme-day .border-white\/10,
+.theme-day .border-white\/5,
+.theme-day .border-white\/15,
+.theme-day .border-emerald-500\/20,
+.theme-day .border-blue-500\/30,
+.theme-day .border-emerald-500\/30,
+.theme-day .border-amber-500\/30,
+.theme-day .border-rose-500\/30 {
+  border-color: #cbd5e1 !important;
+}
+
+.theme-day .text-white,
+.theme-day .text-slate-100 {
+  color: #0f172a !important;
+}
+
+.theme-day .text-slate-200,
+.theme-day .text-slate-300 {
+  color: #334155 !important;
+}
+
+.theme-day .text-slate-350,
+.theme-day .text-slate-400,
+.theme-day .text-slate-450 {
+  color: #475569 !important;
+}
+
+.theme-day input,
+.theme-day textarea,
+.theme-day select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.theme-day input::placeholder,
+.theme-day textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+.theme-day .markdown-body h1,
+.theme-day .markdown-body h2,
+.theme-day .markdown-body h3 {
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+.theme-day .markdown-body p,
+.theme-day .markdown-body li {
+  color: #334155 !important;
+}
+
+.theme-day .markdown-body strong {
+  color: #0f172a !important;
+}
+
+.theme-day .markdown-body code {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Specific subcomponent background overrides for visual balance */
+.theme-day #logo-icon-container {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+
+.theme-day #submission-selector {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.theme-day .bg-slate-900\/40 option,
+.theme-day select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.theme-day #header-summary-report-btn {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+.theme-day #header-summary-report-btn:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+}
